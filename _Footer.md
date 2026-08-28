@@ -1,0 +1,1 @@
+The [README](https://github.com/jerbersoft/fmpdotnet/blob/master/README.md) is the canonical reference — measured API behaviour, the generated endpoint table, and the design rationale live there. This wiki holds the guides, runbooks and process around it. Where the two disagree, the README wins.
