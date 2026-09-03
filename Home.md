@@ -10,8 +10,9 @@ var profile = await fmp.Company.GetProfileAsync("AAPL");
 var income  = await fmp.Statements.GetIncomeStatementAsync("AAPL", FiscalPeriod.Annual, limit: 5);
 ```
 
-That is the whole shape of it. Ten endpoint groups hang off `FmpClient`; every one of them speaks NodaTime, throws
-on every failure, and paces itself against a throttle shared by the whole process.
+That is the whole shape of it. Twenty-five endpoint groups hang off `FmpClient`; every one of them speaks
+NodaTime, throws on every failure, and paces itself against a throttle shared by every registration on the same
+API key.
 
 ## What this wiki is, and is not
 
@@ -27,7 +28,7 @@ to drift out of date.
 
 | If you want to… | Go to |
 |---|---|
-| Install the package and make a first call | **[[Getting Started]]** |
+| Install the packages and make a first call | **[[Getting Started]]** |
 | Know what every option does, and what it defaults to | **[[Configuration]]** |
 | Find out whether the endpoint you need is modelled | **[[Endpoint Coverage]]** |
 | Copy a working solution to a real task | **[[Recipes]]** |

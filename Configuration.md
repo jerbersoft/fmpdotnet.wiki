@@ -1,6 +1,8 @@
 # Configuration
 
-Everything binds from the **`Fmp`** configuration section, or is set in code through `AddFmp(o => …)`.
+Everything binds from the **`Fmp`** configuration section, or is set in code through `AddFmp(o => …)`. A named
+registration — `AddFmp("research", configuration)` — binds the same keys under **`Fmp:research`** unless the call
+names another section, and validates under its own name, so a bad `research` fails at startup saying so.
 
 ```json
 {
@@ -23,7 +25,7 @@ Everything binds from the **`Fmp`** configuration section, or is set in code thr
 |---|---|---|---|
 | `ApiKey` | `string` | `""` | Sent as an `apikey` **query parameter** on every request — FMP takes no header. Never validated; see below. |
 | `BaseUrl` | `string` | `https://financialmodelingprep.com` | Bare host. The `/stable/` segment belongs to the request path, not here, so a future `/v4/` path can sit on the same client. |
-| `PerMinuteCap` | `int` | `660` | Ordinary-endpoint throttle, requests per minute, shared process-wide. |
+| `PerMinuteCap` | `int` | `660` | Ordinary-endpoint throttle, requests per minute, shared by every registration on the same API key. |
 | `BulkPerMinuteCap` | `int` | `2` | `*-bulk` throttle. Independent of `PerMinuteCap` and far tighter. |
 | `RequestTimeout` | `Duration` | 30 s | One ordinary HTTP **attempt**. Not `HttpClient.Timeout`. |
 | `BulkRequestTimeout` | `Duration` | 10 min | One bulk HTTP attempt. Payloads reach 69 MB. |
@@ -79,8 +81,8 @@ The default is deliberately **not** tuned to the key you happen to hold. One siz
 
 Leaving the default in place on Ultimate spends roughly a fifth of the budget you are paying for.
 
-The reservoir is **shared across the whole process** — every `FmpClient`, every transport, every concurrent
-caller draws from the same bucket. That is what makes the cap mean something. It also means a second `HttpClient`
+The reservoir is **shared by every registration on the same API key** — every `FmpClient`, every transport,
+every concurrent caller draws from the same bucket. That is what makes the cap mean something. It also means a second `HttpClient`
 built by hand to reach an unmodelled endpoint would not count against it; go through `FmpTransport` instead, which
 **[[Endpoint Coverage]]** explains.
 

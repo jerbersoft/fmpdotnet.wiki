@@ -20,8 +20,8 @@ other.
 
 ## The ordinary throttle
 
-A token bucket, **shared across the entire process**. Every `FmpClient`, every transport, every concurrent caller
-draws from the same reservoir — which is what makes the cap mean anything at all.
+A token bucket, **shared by every registration on the same API key** in the process. Every `FmpClient`, every
+transport, every concurrent caller draws from the same reservoir — which is what makes the cap mean anything at all.
 
 The default of **660/min** is ~88% of Premium's 750/min, the lowest paid tier the SDK targets. The headroom is
 measured, not superstition: the emitted rate runs about 10% above target under real concurrency.

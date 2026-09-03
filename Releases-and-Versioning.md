@@ -1,8 +1,10 @@
 # Releases and Versioning
 
-## Where the package lives
+## Where the packages live
 
-**This repository's GitHub Packages NuGet feed**, not nuget.org.
+Two packages — `FmpDotNet`, the client, and `FmpDotNet.Extensions.DependencyInjection`, the registration surface,
+which depends on it — are published together to **this repository's GitHub Packages NuGet feed**, not nuget.org.
+Everything on this page applies to both.
 
 ```
 https://nuget.pkg.github.com/jerbersoft/index.json
@@ -35,7 +37,9 @@ Two consequences worth knowing:
 ## Pin the exact prerelease
 
 ```xml
-<PackageReference Include="FmpDotNet" Version="0.1.0-ci.42" />
+<PackageReference Include="FmpDotNet.Extensions.DependencyInjection" Version="0.1.0-ci.79" />
+<!-- only if the core is referenced directly as well — and then at the same version -->
+<PackageReference Include="FmpDotNet" Version="0.1.0-ci.79" />
 ```
 
 **Do not float.** A floating reference to a feed that gains a version on every push is a build that changes
@@ -43,6 +47,11 @@ underneath you with no commit of yours.
 
 Pinning also makes *"which SDK did this commit build against"* answerable from your own git history — which is
 exactly how the consuming `trader` repository uses it.
+
+**Pin both to the same version** if you reference both. The extensions package depends on the core as a floor —
+`FmpDotNet >= 0.1.0-ci.N` — not an exact version, so NuGet will pair an older `AddFmp` with a newer core, and that
+pairing breaks the first time the core reshapes something the older wiring constructs. The `FmpClient`
+constructor change in #65 is the live example.
 
 ## Cutting a release
 
@@ -102,7 +111,8 @@ the CI-produced package is.
 
 Consumers in GitHub Actions read the feed with **their own** `GITHUB_TOKEN`. That works because the package grants
 read access to the consuming repository under its *Manage Actions access* setting — a one-off grant in the package
-settings, not a secret in either repository. It is the only manual step in the chain.
+settings, not a secret in either repository. It is the only manual step in the chain, and it is **per package**:
+the grant on `FmpDotNet` does not carry over to `FmpDotNet.Extensions.DependencyInjection`, which needs its own.
 
 ## The publish job's guards
 

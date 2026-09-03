@@ -229,32 +229,43 @@ weekly against the live API by the **[[Live Smoke Suite]]**.
 
 ### Can I use this without dependency injection?
 
-`AddFmp` is the supported path, and it wires two typed `HttpClient`s, the shared reservoirs, the handler stack and
-the options validation. Constructing the pieces by hand is possible — the types are public — but you would be
-reassembling the throttle and the handler order yourself, and the handler **order** is load-bearing (see
-**[[Architecture]]**).
-
-Use a minimal `ServiceCollection` if you do not otherwise have a container:
+Yes. `FmpClientFactory.Create`, in the `FmpDotNet.Extensions.DependencyInjection` package, builds a private
+container through `AddFmp` and hands you a client that owns it, so the same handler chain is wired and nothing is
+hand-assembled:
 
 ```csharp
-var provider = new ServiceCollection()
-    .AddFmp(o => o.ApiKey = key)
-    .BuildServiceProvider();
+using var fmp = FmpClientFactory.Create(key);
 
-var fmp = provider.GetRequiredService<FmpClient>();
+using var fmp = FmpClientFactory.Create(
+    o => { o.ApiKey = key; o.PerMinuteCap = 2640; },
+    loggerFactory: factory);          // optional; without it the throttle's warnings go nowhere
 ```
+
+Dispose the client: that disposes the container and both `HttpClient`s, and a disposed client refuses to send.
+Options validate in `Create`, not on the first request. No environment variable is read.
+
+Constructing the pieces by hand is also possible — `FmpClient(FmpTransport, FmpBulkTransport)` and the handler
+types are public — but you would be reassembling the throttle and the handler order yourself, and the handler
+**order** is load-bearing (see **[[Architecture]]**). If the process also has a container registering the SDK on
+the same key, hand both the same `FmpBucketRegistry` so they share one reservoir pair rather than emitting at
+twice the cap.
 
 ---
 
 ### Is it safe to call `AddFmp` more than once?
 
-Yes. The reservoirs are registered with `TryAdd`, so exactly one pair exists however many times it is called. The
-invariant is structural rather than dependent on call order.
+Yes. A second `AddFmp` for the same registration — the default, or the same name — re-configures its options and
+wires nothing twice; before #65 it appended a second handler chain, which a three-attempt call measured as nine
+sends. One thing it will not do silently: a later call that passes an `IFmpBuilder` callback for a registration
+that is already wired throws, because the callback could no longer take effect. Reservoirs come from
+`FmpBucketRegistry`, one pair per API key, so however many registrations you add on one key there is one pair.
 
 ---
 
 ### Will there be breaking changes before 1.0?
 
-Yes, and there already have been two. **Treat a minor bump as potentially breaking until 1.0** — the surface is
-still being shaped by what the live API turns out to do. Both breaking changes so far *removed* public members
-after measurement showed they were the wrong shape. See the **[[Changelog]]**.
+Yes, and there already have been several. **Treat a minor bump as potentially breaking until 1.0** — the surface
+is still being shaped by what the live API turns out to do. Every breaking change so far *removed* public members
+that measurement or use showed were the wrong shape; the latest, #65, removed the 25-argument `FmpClient`
+constructor and the handler-type service registrations, and made `FmpClient` disposable. See the
+**[[Changelog]]**.

@@ -22,8 +22,8 @@ not pass `--dotnet-version` anywhere; it would let the two disagree silently.
 ## Layout
 
 ```
-src/FmpDotNet/
-  FmpClient.cs              the ten endpoint groups
+src/FmpDotNet/                                    the core package
+  FmpClient.cs              the 25 endpoint groups over two transports; disposable
   FmpTransport.cs           GetListAsync / GetObjectAsync / GetBytesAsync / StreamCsvAsync
   FmpBulkTransport.cs       the same surface, bound to the bulk HttpClient
   FmpRequest.cs             URL construction — appends the API key, never exposes it
@@ -31,12 +31,20 @@ src/FmpDotNet/
   FmpException.cs           the whole exception hierarchy, in one file
   Endpoints/                one class per group
   Models/                   the wire shapes
-  Http/                     handlers, token buckets, URI redaction
+  Http/                     handlers, token buckets, the per-key bucket registry, URI redaction
   Serialization/            source-generated JSON context, NodaTime converters, the CSV reader
-  DependencyInjection/      AddFmp
 
-tests/FmpDotNet.Tests/        stub-driven unit suite — runs everywhere, no key
-tests/FmpDotNet.SmokeTests/   live API sweep — skips itself without a key
+src/FmpDotNet.Extensions.DependencyInjection/     the registration package
+  FmpServiceCollectionExtensions.cs       the AddFmp overloads
+  FmpHostApplicationBuilderExtensions.cs  AddFmp on IHostApplicationBuilder
+  FmpRegistration.cs                      the one wiring path every overload ends in
+  IFmpBuilder.cs, FmpBuilder.cs           the consumer-handler surface
+  FmpClientFactory.cs                     a client with no host container
+  FmpOptionsBinder.cs                     by-name binding of an Fmp section
+
+tests/FmpDotNet.Tests/                                  stub-driven unit suite — runs everywhere, no key
+tests/FmpDotNet.Extensions.DependencyInjection.Tests/   the registration surface, against a real container
+tests/FmpDotNet.SmokeTests/                             live API sweep — skips itself without a key
 ```
 
 ## Build policy

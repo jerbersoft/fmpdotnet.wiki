@@ -16,6 +16,57 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 Everything below is in `master` and available in the latest `0.1.0-ci.N` prerelease.
 
+### Host registration — #65 · 2026-09-02 → 2026-09-03
+
+Four ways to register the SDK, one wiring path. The design is at
+`docs/superpowers/specs/2026-09-01-host-registration-design.md`; the README gained a "Registering the SDK" section.
+
+**Added**
+- `FmpClientFactory.Create` — a client with no host container. It builds a private container through `AddFmp`,
+  validates in `Create`, and owns what it built: `Dispose` disposes the container and both `HttpClient`s, and a
+  disposed client refuses to send.
+- `AddFmp` on `IHostApplicationBuilder`, binding `Fmp` or `Fmp:{name}` off the builder's configuration.
+- **Named registrations** — `AddFmp("research", …)` — resolved with `[FromKeyedServices("research")]`, bound from
+  `Fmp:research`, validated under the name, on `HttpClient`s named `fmp:research` and `fmp-bulk:research`.
+- `IFmpBuilder` — `ConfigureStandardClient`, `ConfigureBulkClient`, `ConfigureAllClients`, `UseBucketRegistry`.
+  Consumer handlers sit **outermost**: entered once per logical call while the SDK's retry runs beneath them, so a
+  second retry policy stacked on top multiplies with the SDK's own.
+- `FmpBucketRegistry` in the core's `Http/`: one reservoir pair per API key within a container, keyed on a SHA-256
+  of the key. First writer wins on caps, with a warning naming both registrations once per disagreement. Shared
+  between a host and a factory-built client, it joins their reservoirs.
+- `Microsoft.Extensions.Hosting.Abstractions` on the extensions package, and on the core's forbidden list.
+
+**Fixed**
+- A second `AddFmp` for the same registration appended a second handler chain — measured at **nine sends** for a
+  three-attempt call. It now re-configures the options and wires nothing twice, and throws if the later call
+  carries an `IFmpBuilder` callback that could no longer take effect.
+
+**Changed**
+- ⚠️ **breaking** `FmpClient` is a composition of two transports — `FmpClient(FmpTransport, FmpBulkTransport)` —
+  and the 25-argument constructor is gone. It had no caller.
+- ⚠️ **breaking** `FmpClient` is `IDisposable`. A container tracks a resolved client until its scope ends, so
+  resolve it inside a scope or hold one instance.
+- ⚠️ **breaking** The seven handler types are constructed inside the chain rather than registered as services;
+  `GetRequiredService<FmpRetryHandler>()` and the like now throw.
+- The default registration uses keyed services under the name `""`; the unkeyed `FmpTransport`,
+  `FmpBulkTransport` and `FmpBuckets` still resolve for it.
+
+### The registration package — #61 · 2026-09-02
+
+`AddFmp` moved out of the core into **`FmpDotNet.Extensions.DependencyInjection`**, published beside it.
+
+**Added**
+- The `FmpDotNet.Extensions.DependencyInjection` package, carrying `Microsoft.Extensions.Http` and
+  `Microsoft.Extensions.Configuration.Abstractions` with a project reference to the core.
+- `PackageBoundaryTests` reads the core assembly's compiled references, so a container, HTTP-factory or
+  configuration dependency creeping back into the core fails the build.
+
+**Changed**
+- ⚠️ **breaking** The namespace is `FmpDotNet.Extensions.DependencyInjection`, not `FmpDotNet.DependencyInjection`.
+- The core references `Microsoft.Extensions.Options`, `Microsoft.Extensions.Logging.Abstractions` and NodaTime
+  only. A consumer with a container of its own can reference the core alone.
+- Both packages are versioned and published together; a consumer referencing both pins them to the same version.
+
 ### Company coverage — #29 · 2026-08-27 → 2026-08-28
 
 Thirteen Company paths modelled, taking generated coverage to **114 of FMP's 243 unique `stable/` paths**.
@@ -191,6 +242,6 @@ See **[[Live Smoke Suite]]**.
 
 - ⚠️ **breaking** marks a change that removed or altered a public member. Commits carry `!` — `refactor!:`.
 - Until 1.0, **treat a minor bump as potentially breaking**. The surface is still being shaped by what the live
-  API turns out to do, and both breaking changes so far *removed* members after measurement showed they were the
-  wrong shape.
+  API turns out to do, and the breaking changes so far *removed* members after measurement or use showed they were
+  the wrong shape.
 - Issue numbers link the slice to its tracking issue.

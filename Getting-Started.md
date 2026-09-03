@@ -11,7 +11,7 @@ From nothing to a working call, in order. Budget ten minutes, most of it on step
 
 ## 1. Add the package source
 
-The package is published to **this repository's GitHub Packages NuGet feed**, not to nuget.org.
+The packages are published to **this repository's GitHub Packages NuGet feed**, not to nuget.org.
 
 > **GitHub Packages requires authentication for every NuGet restore**, including public packages. There is no
 > anonymous read. This is a GitHub Packages property, not a choice this project made — see the
@@ -46,7 +46,8 @@ export GITHUB_PACKAGES_TOKEN=ghp_...        # read:packages is the only scope ne
 
 **In GitHub Actions, you do not need a PAT at all.** A workflow's own `GITHUB_TOKEN` can read this feed, because
 the package grants read access to consuming repositories through its *Manage Actions access* setting. That grant
-is made once in the package settings and is not a secret in either repository.
+is made once per package — both `FmpDotNet` and `FmpDotNet.Extensions.DependencyInjection` need it — and is not
+a secret in either repository.
 
 ```yaml
 - name: Restore
@@ -61,8 +62,14 @@ If restore fails here, **[[Troubleshooting]]** has the four failure modes and wh
 ## 2. Install, pinned
 
 ```bash
-dotnet add package FmpDotNet --version 0.1.0-ci.42
+dotnet add package FmpDotNet.Extensions.DependencyInjection --version 0.1.0-ci.79
 ```
+
+That brings `FmpDotNet` — the client, the models and the transports — with it. The extensions package is the
+registration surface: `AddFmp` in every form, the `IHostApplicationBuilder` sugar and `FmpClientFactory`. A project
+that references both directly pins them to the **same** version: the extensions package depends on the core as a
+floor, not an exact version, so NuGet will otherwise pair an older `AddFmp` with a newer core, and that pairing
+breaks the first time the core reshapes something the older wiring constructs.
 
 **Pin the exact prerelease. Do not float.** Every push to `master` publishes a new version, so a floating
 reference is a build that changes underneath you without a commit. Pinning also makes *"which SDK did this commit
@@ -75,7 +82,8 @@ Browse the available versions on the repository's
 
 ```csharp
 using FmpDotNet;
-using FmpDotNet.DependencyInjection;
+using FmpDotNet.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 
 builder.Services.AddFmp(builder.Configuration);   // binds the "Fmp" configuration section
 ```
@@ -89,9 +97,21 @@ builder.Services.AddFmp(o =>
 });
 ```
 
-`AddFmp` registers **two** typed `HttpClient`s — one for ordinary endpoints, one for `*-bulk` — plus a shared
-throttle, the retry and timeout handlers, and `FmpClient` itself. Calling it more than once is safe: the
-reservoirs are registered with `TryAdd`, so exactly one pair exists however many times you call it.
+On a host built with `Host.CreateApplicationBuilder` or `WebApplication.CreateBuilder`, the same thing is one
+line on the builder itself:
+
+```csharp
+builder.AddFmp();                                  // binds "Fmp" off builder.Configuration
+```
+
+`AddFmp` registers **two** named `HttpClient`s — `"fmp"` for ordinary endpoints, `"fmp-bulk"` for `*-bulk` — with
+the retry, throttle and timeout handlers on each, the reservoir pair they draw from, and `FmpClient` itself.
+Calling it again is safe: a second call re-configures the options and wires nothing twice.
+
+No container at all? `FmpClientFactory.Create("…")` builds a private one through the same `AddFmp` and hands you
+a client that owns it — dispose the client when you are done. Named registrations, for a process holding more
+than one FMP configuration, and putting your own handlers on the clients are in the README's
+[Registering the SDK](https://github.com/jerbersoft/fmpdotnet/blob/master/README.md#registering-the-sdk).
 
 Options are validated at **startup**, not at first call, so a bad `BaseUrl` or a `PerMinuteCap` of `0` fails while
 you are still looking at the console. The API key is **deliberately not validated** — an SDK cannot know whether
@@ -120,7 +140,11 @@ var profile = await fmp.Company.GetProfileAsync("AAPL");
 Console.WriteLine($"{profile?.CompanyName} — {profile?.Sector}");
 ```
 
-Ten groups hang off `FmpClient`:
+`FmpClient` is disposable, so a container tracks a resolved client until the scope it came from ends. Inject it
+into a scoped or transient service — an ASP.NET Core request is already a scope — or resolve one instance and
+keep it, rather than resolving a fresh client per call from the root provider.
+
+Twenty-five groups hang off `FmpClient`. The ten most people start with:
 
 | Group | What it reaches |
 |---|---|

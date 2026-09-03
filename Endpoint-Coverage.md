@@ -116,7 +116,8 @@ public sealed record RatingSnapshot
 public sealed partial class MyFmpJson : JsonSerializerContext;
 ```
 
-Then resolve the same transport instance the typed endpoints use:
+Then resolve the same transport the typed endpoints use — unkeyed for the default registration, or
+`GetRequiredKeyedService<FmpTransport>("research")` for a named one:
 
 ```csharp
 var transport = provider.GetRequiredService<FmpTransport>();
