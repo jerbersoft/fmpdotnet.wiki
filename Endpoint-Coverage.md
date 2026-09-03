@@ -77,8 +77,8 @@ and `("GCUSD")` were each measured returning the ordinary seventeen-field quote.
 
 ## What is not modelled, and why
 
-The remainder is **unbuilt rather than blocked**. Build order follows what the consuming `trader` repository
-actually calls, rather than what FMP documents first.
+The remainder is **unbuilt rather than blocked**. Build order follows what consumers actually call, rather than
+what FMP documents first.
 
 Two things worth knowing about the shape of the remainder:
 

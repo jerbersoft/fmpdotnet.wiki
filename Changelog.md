@@ -169,7 +169,7 @@ See **[[Live Smoke Suite]]**.
 ### Packaging, publishing and generated docs — #10, #21, #23 · 2026-08-26
 
 **Added**
-- Publishing to this repository's **GitHub Packages** NuGet feed, so `trader` can consume it.
+- Publishing to this repository's **GitHub Packages** NuGet feed, so a consumer can restore a pinned version.
 - Licence, symbol package and **Source Link**, making the package properly consumable — a debugger steps into the
   SDK's source at the exact commit the binary was built from.
 - The README's **endpoint coverage table is now generated from the code**. Adding, renaming or deleting an

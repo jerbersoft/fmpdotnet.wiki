@@ -45,8 +45,7 @@ Two consequences worth knowing:
 **Do not float.** A floating reference to a feed that gains a version on every push is a build that changes
 underneath you with no commit of yours.
 
-Pinning also makes *"which SDK did this commit build against"* answerable from your own git history — which is
-exactly how the consuming `trader` repository uses it.
+Pinning also makes *"which SDK did this commit build against"* answerable from your own git history.
 
 **Pin both to the same version** if you reference both. The extensions package depends on the core as a floor —
 `FmpDotNet >= 0.1.0-ci.N` — not an exact version, so NuGet will pair an older `AddFmp` with a newer core, and that
