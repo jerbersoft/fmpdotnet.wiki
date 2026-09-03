@@ -82,9 +82,9 @@ The default is deliberately **not** tuned to the key you happen to hold. One siz
 Leaving the default in place on Ultimate spends roughly a fifth of the budget you are paying for.
 
 The reservoir is **shared by every registration on the same API key** — every `FmpClient`, every transport,
-every concurrent caller draws from the same bucket. That is what makes the cap mean something. It also means a second `HttpClient`
-built by hand to reach an unmodelled endpoint would not count against it; go through `FmpTransport` instead, which
-**[[Endpoint Coverage]]** explains.
+every concurrent caller draws from the same bucket. That is what makes the cap mean something. It also means a
+second `HttpClient` built by hand to reach an unmodelled endpoint would not count against it; go through
+`FmpTransport` instead, which **[[Endpoint Coverage]]** explains.
 
 ## Timeouts sit *inside* the throttle
 
